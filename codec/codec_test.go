@@ -58,6 +58,30 @@ func TestGzipZstdCRCRoundtrip(t *testing.T) {
 	require.Equal(t, src, out)
 }
 
+func TestBloscCLevel0AndBlockSize(t *testing.T) {
+	src := make([]byte, 20000)
+	for i := range src {
+		src[i] = byte(i)
+	}
+	c, err := codec.NewBlosc("lz4", "shuffle", 0, 4, 0)
+	require.NoError(t, err)
+	encoded, err := c.EncodeBytes(src)
+	require.NoError(t, err)
+	require.NotZero(t, encoded[2]&0x02, "clevel 0 must set the memcpy flag")
+	out, err := c.DecodeBytes(encoded)
+	require.NoError(t, err)
+	require.Equal(t, src, out)
+
+	c, err = codec.NewBlosc("zstd", "noshuffle", 5, 4, 8192)
+	require.NoError(t, err)
+	encoded, err = c.EncodeBytes(src)
+	require.NoError(t, err)
+	require.Equal(t, uint32(8192), binary.LittleEndian.Uint32(encoded[8:12]))
+	out, err = c.DecodeBytes(encoded)
+	require.NoError(t, err)
+	require.Equal(t, src, out)
+}
+
 func TestBloscRoundtrip(t *testing.T) {
 	src := make([]byte, 1024)
 	for i := range src {

@@ -9,8 +9,8 @@ import (
 	"io"
 
 	"github.com/klauspost/compress/zstd"
+	bloscgo "github.com/mentatxx/go-blosc"
 	"github.com/mentatxx/go-zarr/core"
-	bloscgo "github.com/mrjoshuak/go-blosc"
 	"github.com/pierrec/lz4/v4"
 )
 
@@ -50,9 +50,10 @@ func (c *Blosc) Name() string { return "blosc" }
 func (c *Blosc) Kind() Kind   { return KindBytesBytes }
 
 func (c *Blosc) resolvedShuffle() string {
+	// numcodecs AUTOSHUFFLE (-1): byte shuffle only when the element is wider than one byte.
 	if c.Shuffle == "autoshuffle" || c.Shuffle == "-1" {
 		if c.TypeSize <= 1 {
-			return "bitshuffle"
+			return "noshuffle"
 		}
 		return "shuffle"
 	}
@@ -63,10 +64,7 @@ func (c *Blosc) EncodeBytes(b []byte) ([]byte, error) {
 	if impl := bloscCGOCompress; impl != nil {
 		return impl(b, c)
 	}
-	if c.CName == "blosclz" {
-		return nil, ErrBloscLZNeedsCGO
-	}
-	codec, err := bloscCodec(c.CName)
+	codecID, err := bloscCodec(c.CName)
 	if err != nil {
 		return nil, err
 	}
@@ -75,11 +73,13 @@ func (c *Blosc) EncodeBytes(b []byte) ([]byte, error) {
 	if ts < 1 {
 		ts = 1
 	}
-	level := c.CLevel
-	if level < 1 {
-		level = 1
-	}
-	return bloscgo.Compress(b, codec, level, sh, ts)
+	return bloscgo.CompressWithOptions(b, bloscgo.Options{
+		Codec:     codecID,
+		Level:     c.CLevel,
+		Shuffle:   sh,
+		TypeSize:  ts,
+		BlockSize: c.BlockSize,
+	})
 }
 
 func (c *Blosc) DecodeBytes(b []byte) ([]byte, error) {
@@ -106,7 +106,7 @@ func bloscCodec(name string) (bloscgo.Codec, error) {
 	case "snappy":
 		return bloscgo.Snappy, nil
 	case "blosclz":
-		return 0, ErrBloscLZNeedsCGO
+		return bloscgo.BloscLZ, nil
 	default:
 		return 0, core.NewError("unknown blosc cname " + name)
 	}

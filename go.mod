@@ -6,7 +6,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.47.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.113.2
 	github.com/klauspost/compress v1.20.0
-	github.com/mrjoshuak/go-blosc v1.0.3
+	github.com/mentatxx/go-blosc v1.0.5
 	github.com/pierrec/lz4/v4 v4.1.30
 	github.com/stretchr/testify v1.12.1
 	golang.org/x/sync v0.23.0

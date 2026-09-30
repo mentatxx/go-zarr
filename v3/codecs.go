@@ -134,7 +134,13 @@ func NewCodecBuilder(dt ndarray.DType) *CodecBuilder {
 }
 
 func (b *CodecBuilder) WithBlosc(args ...any) *CodecBuilder {
-	cname, shuffle, clevel := "zstd", "noshuffle", 5
+	// zarr-python BloscCodec() starts at bitshuffle and, once the dtype is known,
+	// keeps bitshuffle for 1-byte elements and byte shuffle otherwise.
+	shuffle := "shuffle"
+	if b.dtype.Size() <= 1 {
+		shuffle = "bitshuffle"
+	}
+	cname, clevel := "zstd", 5
 	if len(args) >= 1 {
 		cname = fmt.Sprint(args[0])
 	}

@@ -119,13 +119,16 @@ func TestPythonGroup(t *testing.T) {
 	runPython(t, scripts, "zarr_python_group.py", dir)
 }
 
-func TestBloscLZSkipWithoutCGO(t *testing.T) {
+func TestBloscLZPureGo(t *testing.T) {
+	src := make([]byte, 256)
+	for i := range src {
+		src[i] = byte(i)
+	}
 	c, err := codec.NewBlosc("blosclz", "noshuffle", 1, 1, 0)
 	require.NoError(t, err)
-	_, err = c.EncodeBytes([]byte{1, 2, 3, 4})
-	if err == nil {
-		t.Log("blosclz available via cblosc")
-		return
-	}
-	require.ErrorIs(t, err, codec.ErrBloscLZNeedsCGO)
+	encoded, err := c.EncodeBytes(src)
+	require.NoError(t, err)
+	got, err := c.DecodeBytes(encoded)
+	require.NoError(t, err)
+	require.Equal(t, src, got)
 }

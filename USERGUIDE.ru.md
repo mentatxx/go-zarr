@@ -156,7 +156,7 @@ func main() {
 }
 ```
 
-`WithBlosc()` без аргументов — это Blosc `zstd`, shuffle `noshuffle`, уровень `5`. Сборщик сам вставляет кодек `bytes` перед Blosc: в цепочке обязан быть ровно один кодек array-to-bytes. Ячейка с линейным индексом `4*8` — начало второй строки, её не записывали, поэтому чтение возвращает fill value `0`.
+`WithBlosc()` без аргументов — это Blosc `zstd`, уровень `5`. Shuffle совпадает с `BloscCodec()` в zarr-python: `bitshuffle` для элементов в 1 байт и `shuffle` для более широких. Сборщик сам вставляет кодек `bytes` перед Blosc: в цепочке обязан быть ровно один кодек array-to-bytes. Ячейка с линейным индексом `4*8` — начало второй строки, её не записывали, поэтому чтение возвращает fill value `0`.
 
 `SetAttributes` переписывает метаданные и возвращает новый `*v3.Array`. Тот же метод есть у групп v3 и у массивов v2. Нужно использовать возвращённое значение: получатель на месте не обновляется.
 
@@ -332,14 +332,14 @@ func main() {
 | --- | --- |
 | `WithGzip(level...)` | gzip, уровень по умолчанию 5 |
 | `WithZstd(level, checksum)` | zstd, по умолчанию уровень 5 и контрольная сумма включена. Вызов: `WithZstd()` или `WithZstd(3, false)` |
-| `WithBlosc(cname, shuffleOrLevel, level)` | Blosc. По умолчанию: `zstd`, `noshuffle`, уровень 5. `cname`: `lz4`, `lz4hc`, `zstd`, `zlib`, `snappy` или `blosclz` |
+| `WithBlosc(cname, shuffleOrLevel, level)` | Blosc. По умолчанию: `zstd`, уровень 5, `bitshuffle` для 1-байтовых элементов и `shuffle` иначе. `cname`: `blosclz`, `lz4`, `lz4hc`, `zstd`, `zlib`, `snappy` |
 | `WithCrc32c()` | контрольная сумма CRC32C в конце |
 | `WithTranspose(order)` | перестановка осей чанка, например `[]int{1, 0}` |
 | `WithReshape(shape)` | меняет форму **чанка**. Элементы — `float64` (числа JSON). Один `float64(-1)` выводится. Произведение формы должно совпасть с чанком |
 | `WithCastValue(dtype)` | хранит чанк в другом числовом типе и приводит обратно при чтении. Усечение идёт через числовое значение |
 | `WithSharding(inner, nested, indexLocation...)` | шард, внутренняя форма чанка делит внешнюю по каждой оси. Положение индекса — `"end"` (по умолчанию) или `"start"`. Кодек индекса — `bytes` + `crc32c` |
 
-Чистый Go-Blosc не реализует `blosclz`. Этот компрессор требует `go build -tags cblosc` и системный c-blosc (`pkg-config: blosc`). Shuffle: `noshuffle`, `shuffle` или `bitshuffle`. Уровень сжатия — от 0 до 9. Второй аргумент `WithBlosc` — имя shuffle, если это одна из этих трёх строк; иначе это уровень: `WithBlosc("lz4", 1)`.
+`blosclz`, `lz4`, `lz4hc`, `zstd`, `zlib` и `snappy` работают на чистом Go. `go build -tags cblosc` подменяет кодек системным c-blosc (`pkg-config: blosc`). Shuffle: `noshuffle`, `shuffle` или `bitshuffle`. Уровень сжатия — от 0 до 9; 0 пишет несжатый memcpy-чанк, как c-blosc. Второй аргумент `WithBlosc` — имя shuffle, если это одна из этих трёх строк; иначе это уровень: `WithBlosc("lz4", 1)`.
 
 `reshape` и `transpose` меняют представление чанка. Форма, которую вы передаёте в `Read`, остаётся формой из `WithShape`. `cast_value` не меняет `Metadata().DataType`: значения из `Read` приводятся обратно.
 

@@ -76,7 +76,7 @@ arr, err := v2.Create(ctx, h, meta, false)
 
 Array→array (`transpose`, `reshape`, `cast_value`) → exactly one array→bytes (`bytes` or `sharding_indexed`) → bytes→bytes (`gzip`, `zstd`, `blosc`, `crc32c`).
 
-Blosc is pure Go by default (`lz4`, `lz4hc`, `zstd`, `zlib`, `snappy`). `blosclz` needs `-tags cblosc` and system c-blosc.
+Blosc is pure Go by default (`blosclz`, `lz4`, `lz4hc`, `zstd`, `zlib`, `snappy`). `-tags cblosc` swaps the codec for system c-blosc.
 
 ## Groups
 
